@@ -1,0 +1,162 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Public Sans', system-ui, -apple-system, sans-serif;
+    --font-urdu: 'Noto Naskh Arabic', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* Original Apna Wakeel Light Theme Tokens */
+    --aw-bg: #faf6ee;
+    --aw-surface: #fffdf8;
+    --aw-surface-muted: #f2ece0;
+    --aw-green: #184230;
+    --aw-green-deep: #0e2e20;
+    --aw-green-hover: #133627;
+    --aw-mahogany: #5c2f1e;
+    --aw-gold: #b79662;
+    --aw-gold-hover: #a58450;
+    --aw-gold-soft: #f5ecd9;
+    --aw-text: #1a2620;
+    --aw-muted: #536158;
+    --aw-border: #e3dac8;
+    --aw-sidebar-bg: #0f3324;
+    --aw-sidebar-hover: #184432;
+    --aw-sidebar-active: #234d3b;
+    --aw-sidebar-border: #204936;
+  }
+
+  .dark {
+    /* Original Apna Wakeel Dark Theme Tokens */
+    --aw-bg: #0c1611;
+    --aw-surface: #14211a;
+    --aw-surface-muted: #1b2c23;
+    --aw-green: #2b7a57;
+    --aw-green-deep: #08100c;
+    --aw-green-hover: #328c64;
+    --aw-mahogany: #5c2f1e;
+    --aw-gold: #c9a76a;
+    --aw-gold-hover: #d6b67c;
+    --aw-gold-soft: #262216;
+    --aw-text: #f3efe6;
+    --aw-muted: #9eb0a5;
+    --aw-border: #24362c;
+    --aw-sidebar-bg: #0c1812;
+    --aw-sidebar-hover: #15251d;
+    --aw-sidebar-active: #1f3228;
+    --aw-sidebar-border: #1d2e25;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--aw-bg);
+    color: var(--aw-text);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--aw-bg);
+    color: var(--aw-text);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html[dir='rtl'],
+  html[dir='rtl'] body,
+  html[dir='rtl'] button,
+  html[dir='rtl'] input,
+  html[dir='rtl'] textarea,
+  html[dir='rtl'] select {
+    font-family: var(--font-urdu);
+  }
+
+  html[dir='rtl'] body {
+    line-height: 1.9;
+  }
+
+  html[dir='rtl'] h1,
+  html[dir='rtl'] h2,
+  html[dir='rtl'] h3 {
+    line-height: 1.45;
+    letter-spacing: normal;
+  }
+}
+
+.aw-bg {
+  background-color: var(--aw-bg);
+}
+
+.aw-surface {
+  background-color: var(--aw-surface);
+}
+
+.aw-surface-muted {
+  background-color: var(--aw-surface-muted);
+}
+
+.aw-border {
+  border-color: var(--aw-border);
+}
+
+.aw-text {
+  color: var(--aw-text);
+}
+
+.aw-muted {
+  color: var(--aw-muted);
+}
+
+.aw-gold {
+  color: var(--aw-gold);
+}
+
+.aw-gold-bg {
+  background-color: var(--aw-gold);
+}
+
+.aw-green-bg {
+  background-color: var(--aw-green);
+}
+
+.aw-sidebar {
+  background-color: var(--aw-sidebar-bg);
+}
+
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars matching forest/cream aesthetic */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(183, 150, 98, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(183, 150, 98, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Apna Wakeel",
+  "description": "Tell us what happened. We'll tell you what to do next. Plain-language Pakistani and KP legal navigation verified against official codes.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
