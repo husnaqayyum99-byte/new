@@ -37,6 +37,7 @@ import type {
   LegalDomainId,
   NavigateResponse,
   RoadmapPayload,
+  SafetySignalLevel,
   SavedRoadmapRecord,
 } from './types/legal.ts';
 import { buildClarificationSavePayload } from './utils/evidenceDisplay.ts';
@@ -85,6 +86,12 @@ export default function App() {
   >(undefined);
   const [clarificationUrgentContacts, setClarificationUrgentContacts] = useState<
     LegalAidContact[] | undefined
+  >(undefined);
+  const [clarificationSafetyLevel, setClarificationSafetyLevel] = useState<
+    SafetySignalLevel | undefined
+  >(undefined);
+  const [clarificationSafetyGuidance, setClarificationSafetyGuidance] = useState<
+    string[] | undefined
   >(undefined);
   const [savedClarifications, setSavedClarifications] = useState<
     Record<string, string> | undefined
@@ -248,6 +255,8 @@ export default function App() {
     setClarificationQuestions(null);
     setClarificationUrgency(undefined);
     setClarificationUrgentContacts(undefined);
+    setClarificationSafetyLevel(undefined);
+    setClarificationSafetyGuidance(undefined);
   };
 
   const clearClarificationContext = () => {
@@ -320,6 +329,8 @@ export default function App() {
         setClarificationQuestions(data.clarifications);
         setClarificationUrgency(data.urgency);
         setClarificationUrgentContacts(data.urgentContacts);
+        setClarificationSafetyLevel(data.safetyLevel);
+        setClarificationSafetyGuidance(data.safetyGuidance);
         return;
       }
 
@@ -592,6 +603,8 @@ export default function App() {
             isSubmitting={isSubmitting}
             urgency={clarificationUrgency}
             urgentContacts={clarificationUrgentContacts}
+            safetyLevel={clarificationSafetyLevel}
+            safetyGuidance={clarificationSafetyGuidance}
             onSubmitAnswers={(answers) => {
               const payload = buildClarificationSavePayload(clarificationQuestions, answers);
               runNavigationRequest({ ...payload, targetView: 'chat' });
@@ -697,6 +710,8 @@ export default function App() {
           isSubmitting={isSubmitting}
           urgency={clarificationUrgency}
           urgentContacts={clarificationUrgentContacts}
+          safetyLevel={clarificationSafetyLevel}
+          safetyGuidance={clarificationSafetyGuidance}
           onSubmitAnswers={(answers) => {
             const payload = buildClarificationSavePayload(clarificationQuestions, answers);
             runNavigationRequest({

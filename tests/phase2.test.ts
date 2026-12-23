@@ -176,6 +176,48 @@ describe('Phase 2 jurisdiction & relevance filtering', () => {
     expect(tokens).toContain('fir');
     expect(tokens).toContain('154');
   });
+
+  it('rejects generic terms alone even within the same domain (e.g., "Pakistan", "law", "police", "report")', () => {
+    const genericOnlyCases: Array<{
+      query: string;
+      domain: 'fraud_cybercrime' | 'police_fir' | 'harassment_protection';
+    }> = [
+      { query: 'Pakistan', domain: 'fraud_cybercrime' },
+      { query: 'law in Pakistan', domain: 'fraud_cybercrime' },
+      { query: 'police report law Pakistan', domain: 'police_fir' },
+      { query: 'police report Pakistan', domain: 'harassment_protection' },
+    ];
+
+    for (const c of genericOnlyCases) {
+      const result = filterAndScoreProvisions(OFFICIAL_LEGAL_PROVISIONS, {
+        enrichedQuery: c.query,
+        domain: c.domain,
+        province: 'Khyber Pakhtunkhwa',
+        district: 'Chitral',
+      });
+      expect(result.matches).toHaveLength(0);
+      expect(result.excludedByRelevance).toBeGreaterThan(0);
+    }
+  });
+
+  it('preserves legitimate matches when generic words are combined with meaningful legal keywords', () => {
+    const fraudResult = filterAndScoreProvisions(OFFICIAL_LEGAL_PROVISIONS, {
+      enrichedQuery: 'In Pakistan, someone sent a report about a bounced cheque fraud 420',
+      domain: 'fraud_cybercrime',
+      province: 'Khyber Pakhtunkhwa',
+      district: 'Chitral',
+    });
+    expect(fraudResult.matches.map((m) => m.provision.codeId)).toContain('PK-PPC-420-FRAUD');
+    expect(fraudResult.matches[0].keywordMatches).toBeGreaterThanOrEqual(2);
+
+    const firResult = filterAndScoreProvisions(OFFICIAL_LEGAL_PROVISIONS, {
+      enrichedQuery: 'In Pakistan police refused my FIR report under law section 154 crpc',
+      domain: 'police_fir',
+      province: 'Khyber Pakhtunkhwa',
+      district: 'Chitral',
+    });
+    expect(firResult.matches.map((m) => m.provision.codeId)).toContain('PK-CRPC-1898-S154');
+  });
 });
 
 describe('Phase 2 clarification preservation', () => {
@@ -209,6 +251,50 @@ describe('Phase 2 urgent safety signals & helpline prioritization', () => {
     expect(detectUrgentSafetySignals('گھریلو تشدد اور جان سے مارنے کی دھمکی').isUrgent).toBe(true);
     expect(detectUrgentSafetySignals('I need to renew my expired CNIC at NADRA').isUrgent).toBe(false);
     expect(detectUrgentSafetySignals('How do I apply for land mutation Fard?').isUrgent).toBe(false);
+  });
+
+  it('distinguishes ongoing threats and stalking from imminent physical danger and avoids educational/hypothetical false positives', () => {
+    const repeatedThreats = detectUrgentSafetySignals('Someone threatens me repeatedly.');
+    expect(repeatedThreats.isUrgent).toBe(false);
+    expect(repeatedThreats.level).toBe('elevated_threat');
+    expect(repeatedThreats.hasOngoingThreatOrHarassment).toBe(true);
+    expect(repeatedThreats.reasons).toContain('ongoing_threat_or_harassment');
+
+    const threateningMessages = detectUrgentSafetySignals(
+      'Someone keeps sending threatening messages.',
+    );
+    expect(threateningMessages.isUrgent).toBe(false);
+    expect(threateningMessages.level).toBe('elevated_threat');
+    expect(threateningMessages.hasOngoingThreatOrHarassment).toBe(true);
+    expect(threateningMessages.reasons).toContain('ongoing_threat_or_harassment');
+
+    const stalking = detectUrgentSafetySignals('I am being stalked.');
+    expect(stalking.isUrgent).toBe(false);
+    expect(stalking.level).toBe('elevated_threat');
+    expect(stalking.hasOngoingThreatOrHarassment).toBe(true);
+    expect(stalking.reasons).toContain('stalking_concern');
+
+    const deathThreat = detectUrgentSafetySignals('Someone threatened to kill me.');
+    expect(deathThreat.isUrgent).toBe(true);
+    expect(deathThreat.level).toBe('urgent');
+    expect(deathThreat.reasons).toContain('active_violence_or_domestic_danger');
+
+    const hypothetical = detectUrgentSafetySignals(
+      'In a hypothetical scenario for my law exam, what is the legal definition of criminal intimidation when someone sends threatening messages or is being stalked?',
+    );
+    expect(hypothetical.isUrgent).toBe(false);
+    expect(hypothetical.level).toBe('none');
+    expect(hypothetical.hasOngoingThreatOrHarassment).toBe(false);
+    expect(hypothetical.reasons).toHaveLength(0);
+
+    const combinedUrgentAndStalking = detectUrgentSafetySignals(
+      'Someone is stalking me and threatened to kill me.',
+    );
+    expect(combinedUrgentAndStalking.isUrgent).toBe(true);
+    expect(combinedUrgentAndStalking.level).toBe('urgent');
+    expect(combinedUrgentAndStalking.hasOngoingThreatOrHarassment).toBe(true);
+    expect(combinedUrgentAndStalking.reasons).toContain('active_violence_or_domestic_danger');
+    expect(combinedUrgentAndStalking.reasons).toContain('stalking_concern');
   });
 
   it('prioritizes domain-matched helplines, preserves KP Bolo vs Madadgar separation, and scopes KP services', () => {

@@ -1,7 +1,7 @@
-import { AlertTriangle, Loader2, Phone, X } from 'lucide-react';
+import { AlertTriangle, Info, Loader2, Phone, X } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ClarificationQuestion, LegalAidContact } from '../types/legal.ts';
+import type { ClarificationQuestion, LegalAidContact, SafetySignalLevel } from '../types/legal.ts';
 import { isDialablePhone, toTelHref } from '../utils/evidenceDisplay.ts';
 
 interface ClarificationModalProps {
@@ -9,6 +9,8 @@ interface ClarificationModalProps {
   isSubmitting: boolean;
   urgency?: 'Routine' | 'Priority' | 'Urgent';
   urgentContacts?: LegalAidContact[];
+  safetyLevel?: SafetySignalLevel;
+  safetyGuidance?: string[];
   onSubmitAnswers: (answers: Record<string, string>) => void;
   onSkip: () => void;
   onClose: () => void;
@@ -19,6 +21,8 @@ export function ClarificationModal({
   isSubmitting,
   urgency,
   urgentContacts,
+  safetyLevel,
+  safetyGuidance,
   onSubmitAnswers,
   onSkip,
   onClose,
@@ -31,6 +35,7 @@ export function ClarificationModal({
   };
 
   const showUrgentBanner = Array.isArray(urgentContacts) && urgentContacts.length > 0;
+  const showElevatedThreatNotice = !showUrgentBanner && safetyLevel === 'elevated_threat';
 
   return (
     <div
@@ -113,6 +118,33 @@ export function ClarificationModal({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {showElevatedThreatNotice && (
+          <div
+            role="note"
+            data-testid="clarification-elevated-threat-notice"
+            className="mt-4 rounded-lg border border-[#c7d6dc] border-s-4 border-s-[#2d4f5c] bg-[#f4f8f9] p-4 dark:border-[#2a4550] dark:border-s-[#8cc3d4] dark:bg-[#111e22]"
+          >
+            <div className="flex items-start gap-2.5">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#2d4f5c] dark:text-[#8cc3d4]" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-[#1a2620] dark:text-[#f3efe6]">
+                  {t('evidence.elevatedThreatTitle')}
+                </p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-[#435b64] dark:text-[#a8c5cf]">
+                  {t('evidence.elevatedThreatSubtitle')}
+                </p>
+                {Array.isArray(safetyGuidance) && safetyGuidance.length > 0 && (
+                  <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-[#3e5259] dark:text-[#cddde3]">
+                    {safetyGuidance.map((item, idx) => (
+                      <li key={idx}>• {item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
           </div>
         )}

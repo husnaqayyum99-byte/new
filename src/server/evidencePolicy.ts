@@ -8,6 +8,7 @@ import type {
   RequiredDocumentItem,
   ReviewStatus,
   RoadmapStep,
+  SafetySignalLevel,
   SourceOrigin,
   UnverifiedNotice,
   VerificationStatus,
@@ -309,13 +310,11 @@ export function filterAndScoreProvisions(
     const haystackLower = haystackText.toLowerCase();
 
     let keywordMatches = 0;
-    let substantiveCrossDomainMatches = 0;
     for (const term of queryTerms) {
+      // Exclude generic legal/procedural terms consistently for both same-domain and cross-domain scoring.
+      if (GENERIC_CROSS_DOMAIN_TERMS.has(term)) continue;
       if (haystackTokens.has(term) || (term.length >= 4 && haystackLower.includes(term))) {
         keywordMatches++;
-        if (!GENERIC_CROSS_DOMAIN_TERMS.has(term)) {
-          substantiveCrossDomainMatches++;
-        }
       }
     }
 
@@ -327,8 +326,7 @@ export function filterAndScoreProvisions(
       : null;
 
     // Require genuine topical overlap — domain membership or generic procedural words are never enough.
-    const effectiveKwCount = domainMatch ? keywordMatches : substantiveCrossDomainMatches;
-    const keywordScore = Math.min(0.65, effectiveKwCount * 0.12);
+    const keywordScore = Math.min(0.65, keywordMatches * 0.12);
     const semanticScore = vectorScore !== null ? Math.max(0, vectorScore) * 0.65 : keywordScore;
     const domainBonus = domainMatch ? 0.3 : 0;
     const totalScore = Number((domainBonus + semanticScore).toFixed(4));
@@ -337,7 +335,7 @@ export function filterAndScoreProvisions(
       ? semanticScore >= (domainMatch ? 0.22 : 0.55)
       : domainMatch
         ? keywordMatches >= 1
-        : substantiveCrossDomainMatches >= 4;
+        : keywordMatches >= 4;
 
     const minThreshold = domainMatch
       ? hasVector
@@ -454,8 +452,28 @@ const URGENT_SAFETY_PATTERNS: Array<{ reason: string; pattern: RegExp }> = [
   },
 ];
 
+const ONGOING_THREAT_PATTERNS: Array<{ reason: string; pattern: RegExp }> = [
+  {
+    reason: 'ongoing_threat_or_harassment',
+    pattern:
+      /\b(threaten(?:s|ed|ing)?\s+(?:me|us|him|her|them|my\s+family)|threatening\s+(?:messages?|texts?|calls?|emails?|dms?|voice\s+notes?)|repeatedly\s+threaten(?:s|ed|ing)?|keeps?\s+(?:sending\s+)?threaten(?:ing|s)|continuous\s+threats?|dhamki(?:yan|on)?\s+(?:de\s+raha|de\s+rahi|bhej|aa\s+rahi))\b|دھمکی\s*آمیز\s*پیغام|بار\s*بار\s*دھمکی|دھمکیاں\s*دے/i,
+  },
+  {
+    reason: 'stalking_concern',
+    pattern:
+      /\b(?:am|is|are|was|were|been)\s+(?:being\s+)?stalk(?:ed|ing)\b|\bstalk(?:s|ed|ing)\s+(?:me|us|him|her|them|my\b)|\bcyber[- ]?stalk(?:ed|ing)\b|\brepeatedly\s+follow(?:s|ed|ing)\s+me\b|\b(?:peecha|picha)\s+kar\s+raha\b|پیچھا\s*کر\s*رہا|سائبر\s*اسٹاکنگ/i,
+  },
+];
+
+const HYPOTHETICAL_OR_EDUCATIONAL_PATTERN =
+  /\b(hypothetical(?:ly)?|academic|textbook|law\s+exam|exam\s+question|essay|research\s+paper|assignment|case\s+study|legal\s+definition|definition\s+of|define\s+(?:criminal\s+intimidation|stalking|harassment)|in\s+theory|for\s+study|for\s+(?:my|a)\s+class|suppose\s+someone)\b/i;
+
+export type { SafetySignalLevel };
+
 export interface UrgentSafetyResult {
   isUrgent: boolean;
+  level: SafetySignalLevel;
+  hasOngoingThreatOrHarassment: boolean;
   reasons: string[];
 }
 
@@ -464,17 +482,38 @@ export function detectUrgentSafetySignals(
   clarificationText = '',
 ): UrgentSafetyResult {
   const combined = `${queryText}\n${clarificationText}`;
-  const reasons: string[] = [];
+  const urgentReasons: string[] = [];
 
   for (const entry of URGENT_SAFETY_PATTERNS) {
     if (entry.pattern.test(combined)) {
-      reasons.push(entry.reason);
+      urgentReasons.push(entry.reason);
     }
   }
 
+  const isHypotheticalOrEducational = HYPOTHETICAL_OR_EDUCATIONAL_PATTERN.test(combined);
+  const ongoingReasons: string[] = [];
+
+  if (!isHypotheticalOrEducational) {
+    for (const entry of ONGOING_THREAT_PATTERNS) {
+      if (entry.pattern.test(combined)) {
+        ongoingReasons.push(entry.reason);
+      }
+    }
+  }
+
+  const isUrgent = urgentReasons.length > 0;
+  const hasOngoingThreatOrHarassment = ongoingReasons.length > 0;
+  const level: SafetySignalLevel = isUrgent
+    ? 'urgent'
+    : hasOngoingThreatOrHarassment
+      ? 'elevated_threat'
+      : 'none';
+
   return {
-    isUrgent: reasons.length > 0,
-    reasons,
+    isUrgent,
+    level,
+    hasOngoingThreatOrHarassment,
+    reasons: [...urgentReasons, ...ongoingReasons],
   };
 }
 

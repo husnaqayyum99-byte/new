@@ -10,6 +10,7 @@ const querySpies = vi.hoisted(() => ({
 vi.mock('../src/db/queries.ts', () => querySpies);
 
 import {
+  extractErrorInfo,
   runLegalNavigationPipeline,
   type GeneratedPlanDraft,
   type IntakeClassification,
@@ -472,4 +473,285 @@ describe('Phase 2 Step 2 — Pipeline Integration', () => {
     expect(roadmap.agentTrace.usedCitationCount).toBe(1);
     expect(roadmap.agentTrace.verifiedCitationCount).toBe(0);
   });
+
+  it('keeps ordinary legal queries at safetyLevel none without urgent contacts or elevated guidance', async () => {
+    const response = await runLegalNavigationPipeline(
+      {
+        queryText: 'How do I renew my CNIC card at NADRA in Chitral?',
+        language: 'en',
+        province: 'Khyber Pakhtunkhwa',
+        district: 'Chitral',
+        skipClarifications: true,
+      },
+      {
+        classify: vi.fn(async () =>
+          makeClassification({
+            domain: 'identity_docs',
+            urgency: 'Routine',
+            cleanSummary: 'CNIC renewal procedure',
+          }),
+        ),
+        loadProvisions: vi.fn(async () => OFFICIAL_LEGAL_PROVISIONS),
+        embedQuery: vi.fn(async () => null),
+        researchExternal: vi.fn(async () => []),
+        generateDraft: vi.fn(async () => makeDraft()),
+        auditDraft: vi.fn(async () => ({
+          unverifiedStepNumbers: [],
+          unverifiedDocumentIds: [],
+          unavailableTopics: [],
+        })),
+      },
+    );
+
+    expect(response.status).toBe('roadmap_ready');
+    expect(response.safetyLevel).toBe('none');
+    expect(response.urgency).toBe('Routine');
+    expect(response.urgentContacts).toBeUndefined();
+    expect(response.safetyGuidance).toBeUndefined();
+    expect(response.roadmap?.safetyLevel).toBe('none');
+    expect(response.roadmap?.safetyGuidance).toBeUndefined();
+    expect(response.roadmap?.agentTrace.safetyLevel).toBe('none');
+  });
+
+  it('classifies repeated threatening messages as elevated_threat with calm guidance and no imminent emergency banner', async () => {
+    const clarifyResponse = await runLegalNavigationPipeline(
+      {
+        queryText: 'Someone keeps sending threatening messages to me on WhatsApp every day.',
+        language: 'en',
+        province: 'Khyber Pakhtunkhwa',
+        district: 'Chitral',
+      },
+      {
+        classify: vi.fn(async () =>
+          makeClassification({
+            domain: 'fraud_cybercrime',
+            urgency: 'Routine',
+            cleanSummary: 'Repeated threatening messages',
+          }),
+        ),
+        clarify: vi.fn(async () => ({
+          needsClarification: true,
+          questions: [
+            {
+              id: 'q1',
+              question: 'Are the messages coming from a known person?',
+              options: ['Yes', 'No'],
+              required: true,
+            },
+          ],
+        })),
+      },
+    );
+
+    expect(clarifyResponse.status).toBe('clarification_needed');
+    expect(clarifyResponse.safetyLevel).toBe('elevated_threat');
+    expect(clarifyResponse.urgency).toBe('Priority');
+    expect(clarifyResponse.urgentContacts).toBeUndefined();
+    expect(clarifyResponse.safetyGuidance?.length).toBeGreaterThan(0);
+
+    const roadmapResponse = await runLegalNavigationPipeline(
+      {
+        queryText: 'Someone keeps sending threatening messages to me on WhatsApp every day.',
+        language: 'en',
+        province: 'Khyber Pakhtunkhwa',
+        district: 'Chitral',
+        skipClarifications: true,
+      },
+      {
+        classify: vi.fn(async () =>
+          makeClassification({
+            domain: 'fraud_cybercrime',
+            urgency: 'Routine',
+            cleanSummary: 'Repeated threatening messages',
+          }),
+        ),
+        loadProvisions: vi.fn(async () => OFFICIAL_LEGAL_PROVISIONS),
+        embedQuery: vi.fn(async () => null),
+        researchExternal: vi.fn(async () => []),
+        generateDraft: vi.fn(async () => makeDraft()),
+        auditDraft: vi.fn(async () => ({
+          unverifiedStepNumbers: [],
+          unverifiedDocumentIds: [],
+          unavailableTopics: [],
+        })),
+      },
+    );
+
+    expect(roadmapResponse.status).toBe('roadmap_ready');
+    expect(roadmapResponse.safetyLevel).toBe('elevated_threat');
+    expect(roadmapResponse.urgency).toBe('Priority');
+    expect(roadmapResponse.urgentContacts).toBeUndefined();
+    expect(roadmapResponse.safetyGuidance?.length).toBeGreaterThan(0);
+    expect(roadmapResponse.roadmap?.safetyLevel).toBe('elevated_threat');
+    expect(roadmapResponse.roadmap?.urgency).toBe('Priority');
+    expect(roadmapResponse.roadmap?.safetyGuidance?.length).toBeGreaterThan(0);
+    expect(roadmapResponse.roadmap?.agentTrace.safetyLevel).toBe('elevated_threat');
+  });
+
+  it('classifies stalking as elevated_threat and preserves safety guidance even when internal KB returns no matches', async () => {
+    const response = await runLegalNavigationPipeline(
+      {
+        queryText: 'I am being stalked outside my workplace in Karachi.',
+        selectedDomain: 'land_property',
+        language: 'en',
+        province: 'Sindh',
+        district: 'Karachi',
+        skipClarifications: true,
+      },
+      {
+        classify: vi.fn(async () =>
+          makeClassification({
+            domain: 'land_property',
+            detectedProvince: 'Sindh',
+            detectedDistrict: 'Karachi',
+            urgency: 'Routine',
+            cleanSummary: 'Workplace stalking report',
+          }),
+        ),
+        loadProvisions: vi.fn(async () => []),
+        embedQuery: vi.fn(async () => null),
+        researchExternal: vi.fn(async () => []),
+      },
+    );
+
+    expect(response.status).toBe('roadmap_ready');
+    expect(response.safetyLevel).toBe('elevated_threat');
+    expect(response.urgency).toBe('Priority');
+    expect(response.urgentContacts).toBeUndefined();
+    expect(response.safetyReasons).toContain('stalking_concern');
+    expect(response.safetyGuidance?.length).toBeGreaterThan(0);
+    expect(response.roadmap?.overallEvidenceTier).toBe('unavailable');
+    expect(response.roadmap?.safetyLevel).toBe('elevated_threat');
+    expect(response.roadmap?.safetyGuidance?.length).toBeGreaterThan(0);
+    expect(response.roadmap?.agentTrace.safetyLevel).toBe('elevated_threat');
+  });
+
+  it('elevates explicit death threats to urgent with immediate urgentContacts', async () => {
+    const response = await runLegalNavigationPipeline(
+      {
+        queryText: 'Someone threatened to kill me tonight outside my house.',
+        language: 'en',
+        province: 'Khyber Pakhtunkhwa',
+        district: 'Chitral',
+      },
+      {
+        classify: vi.fn(async () =>
+          makeClassification({
+            domain: 'police_fir',
+            urgency: 'Routine',
+            cleanSummary: 'Explicit death threat',
+          }),
+        ),
+        clarify: vi.fn(async () => ({
+          needsClarification: true,
+          questions: [
+            {
+              id: 'q1',
+              question: 'Are you currently in a safe place?',
+              options: ['Yes', 'No'],
+              required: true,
+            },
+          ],
+        })),
+      },
+    );
+
+    expect(response.status).toBe('clarification_needed');
+    expect(response.safetyLevel).toBe('urgent');
+    expect(response.urgency).toBe('Urgent');
+    expect(response.urgentContacts && response.urgentContacts.length > 0).toBe(true);
+    expect(response.safetyGuidance).toBeUndefined();
+  });
+
+  it('keeps hypothetical educational threat queries at safetyLevel none', async () => {
+    const response = await runLegalNavigationPipeline(
+      {
+        queryText: 'Hypothetically, for a law exam, what is criminal intimidation if someone is being stalked?',
+        language: 'en',
+        province: 'Khyber Pakhtunkhwa',
+        district: 'Chitral',
+        skipClarifications: true,
+      },
+      {
+        classify: vi.fn(async () =>
+          makeClassification({
+            domain: 'police_fir',
+            urgency: 'Routine',
+            cleanSummary: 'Academic question about criminal intimidation',
+          }),
+        ),
+        loadProvisions: vi.fn(async () => OFFICIAL_LEGAL_PROVISIONS),
+        embedQuery: vi.fn(async () => null),
+        researchExternal: vi.fn(async () => []),
+        generateDraft: vi.fn(async () => makeDraft()),
+        auditDraft: vi.fn(async () => ({
+          unverifiedStepNumbers: [],
+          unverifiedDocumentIds: [],
+          unavailableTopics: [],
+        })),
+      },
+    );
+
+    expect(response.status).toBe('roadmap_ready');
+    expect(response.safetyLevel).toBe('none');
+    expect(response.urgency).toBe('Routine');
+    expect(response.urgentContacts).toBeUndefined();
+    expect(response.safetyGuidance).toBeUndefined();
+    expect(response.roadmap?.safetyLevel).toBe('none');
+    expect(response.roadmap?.agentTrace.safetyLevel).toBe('none');
+  });
 });
+
+describe('Gemini API error extraction and missing-key guard', () => {
+  it('replaces opaque httpMeta 403 SDK messages with a clear Settings > Secrets message and parses body JSON', () => {
+    const opaqueErr = {
+      statusCode: 403,
+      message: 'API error occurred: {"httpMeta":{"response":{},"request":{}}}',
+      body: '',
+    };
+    const info1 = extractErrorInfo(opaqueErr);
+    expect(info1.status).toBe(403);
+    expect(info1.message).toContain('Settings > Secrets');
+    expect(info1.message).not.toContain('httpMeta');
+
+    const bodyErr = {
+      statusCode: 403,
+      message: 'API error occurred: {"httpMeta":{"response":{},"request":{}}}',
+      body: JSON.stringify({
+        error: {
+          code: 403,
+          message: 'Permission denied on resource project.',
+          status: 'PERMISSION_DENIED',
+        },
+      }),
+    };
+    const info2 = extractErrorInfo(bodyErr);
+    expect(info2.status).toBe(403);
+    expect(info2.message).toContain('Settings > Secrets');
+    expect(info2.message).toContain('Permission denied on resource project.');
+    expect(info2.message).not.toContain('httpMeta');
+  });
+
+  it('fails fast with a clear HTTP 403 error when GEMINI_API_KEY is unset and no mock classify is provided', async () => {
+    const previous = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      await expect(
+        runLegalNavigationPipeline({
+          queryText: 'Police refused to register FIR in Chitral',
+          language: 'en',
+          province: 'Khyber Pakhtunkhwa',
+          district: 'Chitral',
+        }),
+      ).rejects.toMatchObject({
+        status: 403,
+        message: expect.stringContaining('Settings > Secrets'),
+      });
+    } finally {
+      if (previous !== undefined) {
+        process.env.GEMINI_API_KEY = previous;
+      }
+    }
+  });
+});
+

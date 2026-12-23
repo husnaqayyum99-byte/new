@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FileCheck2,
   Globe,
+  Info,
   MapPin,
   Phone,
   Scale,
@@ -84,6 +85,7 @@ export function RoadmapDashboard({
   const externalRefs = roadmap.externalReferences ?? [];
   const clarificationContext = roadmap.clarificationContext ?? [];
   const isUrgent = roadmap.urgency === 'Urgent' && roadmap.legalAidContacts.length > 0;
+  const isElevatedThreat = !isUrgent && roadmap.safetyLevel === 'elevated_threat';
   const hasSafeAuthorityUrl = isSafeHttpUrl(roadmap.authority.portalUrl);
 
   const handleDownloadPdf = () => {
@@ -239,6 +241,34 @@ export function RoadmapDashboard({
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {/* Calm Elevated-Threat Safety Guidance Banner */}
+      {isElevatedThreat && (
+        <section
+          role="note"
+          data-testid="elevated-threat-banner"
+          className="mb-6 rounded-xl border border-[#c7d6dc] border-s-4 border-s-[#2d4f5c] bg-[#f4f8f9] p-5 dark:border-[#2a4550] dark:border-s-[#8cc3d4] dark:bg-[#111e22]"
+        >
+          <div className="flex items-start gap-3">
+            <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#2d4f5c] dark:text-[#8cc3d4]" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-[#1a2620] dark:text-[#f3efe6]">
+                {t('evidence.elevatedThreatTitle')}
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-[#435b64] dark:text-[#a8c5cf]">
+                {t('evidence.elevatedThreatSubtitle')}
+              </p>
+              {Array.isArray(roadmap.safetyGuidance) && roadmap.safetyGuidance.length > 0 && (
+                <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-[#3e5259] dark:text-[#cddde3]">
+                  {roadmap.safetyGuidance.map((item, idx) => (
+                    <li key={idx}>• {item}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
         </section>
       )}

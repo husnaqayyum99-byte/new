@@ -13,6 +13,8 @@ export type LegalDomainId =
 
 export type VerificationStatus = 'Verified' | 'Unavailable';
 
+export type SafetySignalLevel = 'none' | 'elevated_threat' | 'urgent';
+
 export type EvidenceTier =
   | 'verified_source'
   | 'official_reference_pending_review'
@@ -138,6 +140,9 @@ export interface RoadmapPayload {
   jurisdiction: string;
   district: string;
   urgency: 'Routine' | 'Priority' | 'Urgent';
+  safetyLevel?: SafetySignalLevel;
+  safetyReasons?: string[];
+  safetyGuidance?: string[];
   disclaimer: string;
   overallVerification: VerificationStatus;
   overallEvidenceTier?: EvidenceTier;
@@ -158,6 +163,7 @@ export interface RoadmapPayload {
     externalReferenceCount?: number;
     externalSearchTriggered?: boolean;
     strippedUnverifiedCount: number;
+    safetyLevel?: SafetySignalLevel;
   };
 }
 
@@ -165,6 +171,9 @@ export interface NavigateResponse {
   status: 'clarification_needed' | 'roadmap_ready';
   domain: LegalDomainId;
   urgency?: 'Routine' | 'Priority' | 'Urgent';
+  safetyLevel?: SafetySignalLevel;
+  safetyReasons?: string[];
+  safetyGuidance?: string[];
   urgentContacts?: LegalAidContact[];
   clarifications?: ClarificationQuestion[];
   roadmap?: RoadmapPayload;

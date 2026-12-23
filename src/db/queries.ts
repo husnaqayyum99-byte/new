@@ -56,6 +56,26 @@ export async function getOrCreateUser(uid: string, email: string, displayName?: 
   }
 }
 
+function describeProvisionsQueryError(error: unknown): string {
+  const err = error as { code?: string; message?: string; cause?: { code?: string; message?: string; hostname?: string } } | null;
+  const code = err?.cause?.code ?? err?.code;
+  const causeMsg = err?.cause?.message ?? '';
+  const hostname = err?.cause?.hostname;
+
+  if (
+    (code === 'EAI_AGAIN' || code === 'ENOTFOUND') &&
+    (hostname === 'HOST' || /\bHOST\b/.test(causeMsg))
+  ) {
+    return 'Database connection is using placeholder hostname "HOST". Update DATABASE_URL in Settings > Secrets.';
+  }
+
+  if (code === '42703' || /column\s+["']?[a-z0-9_]+["']?\s+does not exist/i.test(causeMsg)) {
+    return 'Database schema is missing Phase 1 provenance columns (code 42703). Apply drizzle/0001_kb_provenance.sql to your database.';
+  }
+
+  return 'Failed to load official legal code index.';
+}
+
 export async function getAllProvisions() {
   if (!isDatabaseConfigured) {
     return Array.from(memProvisions.values());
@@ -65,7 +85,7 @@ export async function getAllProvisions() {
     return await db.select().from(legalProvisions);
   } catch (error) {
     console.error('Failed to query legal provisions:', error);
-    throw new Error('Failed to load official legal code index.', { cause: error });
+    throw new Error(describeProvisionsQueryError(error), { cause: error });
   }
 }
 

@@ -505,6 +505,61 @@ describe('Phase 2 Step 3 — RoadmapDashboard SSR', () => {
 
     expect(html).not.toContain('data-evidence-tier="verified_source"');
     expect(html).toContain('Official Reference (Pending Review)');
+    expect(html).not.toContain('data-testid="urgent-helpline-banner"');
+    expect(html).not.toContain('data-testid="elevated-threat-banner"');
+  });
+
+  it('shows calm elevated-threat safety guidance without urgent emergency banner for elevated_threat roadmaps', () => {
+    const elevatedRoadmap = makeBaseRoadmap({
+      urgency: 'Priority',
+      safetyLevel: 'elevated_threat',
+      safetyGuidance: ['Preserve screenshots and chat exports.', 'Avoid confronting the person directly.'],
+    });
+
+    const html = renderWithI18n(
+      React.createElement(RoadmapDashboard, {
+        roadmap: elevatedRoadmap,
+        language: 'en',
+        checkedDocuments: [],
+        completedSteps: [],
+        onToggleDocument: () => {},
+        onToggleStep: () => {},
+        onBackToIntake: () => {},
+        isSaved: false,
+        isSaving: false,
+        onSaveRoadmap: () => {},
+      }),
+    );
+
+    expect(html).toContain('data-testid="elevated-threat-banner"');
+    expect(html).not.toContain('data-testid="urgent-helpline-banner"');
+    expect(html).toContain('Preserve screenshots and chat exports.');
+    expect(html).toContain('Avoid confronting the person directly.');
+  });
+
+  it('omits both urgent and elevated-threat banners for safetyLevel none', () => {
+    const routineRoadmap = makeBaseRoadmap({
+      urgency: 'Routine',
+      safetyLevel: 'none',
+    });
+
+    const html = renderWithI18n(
+      React.createElement(RoadmapDashboard, {
+        roadmap: routineRoadmap,
+        language: 'en',
+        checkedDocuments: [],
+        completedSteps: [],
+        onToggleDocument: () => {},
+        onToggleStep: () => {},
+        onBackToIntake: () => {},
+        isSaved: false,
+        isSaving: false,
+        onSaveRoadmap: () => {},
+      }),
+    );
+
+    expect(html).not.toContain('data-testid="urgent-helpline-banner"');
+    expect(html).not.toContain('data-testid="elevated-threat-banner"');
   });
 });
 
@@ -551,6 +606,28 @@ describe('Phase 2 Step 3 — ClarificationModal urgent helplines', () => {
     );
 
     expect(html).not.toContain('data-testid="clarification-urgent-helplines"');
+    expect(html).not.toContain('data-testid="clarification-elevated-threat-notice"');
+  });
+
+  it('renders calm elevated-threat notice without urgent banner when safetyLevel is elevated_threat', () => {
+    const html = renderWithI18n(
+      React.createElement(ClarificationModal, {
+        questions: [
+          { id: 'q1', question: 'Have you saved screenshots?', options: ['Yes', 'No'], required: true },
+        ],
+        isSubmitting: false,
+        urgency: 'Priority',
+        safetyLevel: 'elevated_threat',
+        safetyGuidance: ['Keep a dated log of every message or incident.'],
+        onSubmitAnswers: () => {},
+        onSkip: () => {},
+        onClose: () => {},
+      }),
+    );
+
+    expect(html).toContain('data-testid="clarification-elevated-threat-notice"');
+    expect(html).not.toContain('data-testid="clarification-urgent-helplines"');
+    expect(html).toContain('Keep a dated log of every message or incident.');
   });
 });
 
@@ -593,6 +670,18 @@ describe('Phase 2 Step 3 — i18n evidence-tier copy consistency', () => {
         expect(i18n.t('roadmap.citationsHeading')).not.toMatch(/\bTasdeeq Shuda\b/i);
         expect(i18n.t('clarification.continueBtn')).not.toMatch(/\bTasdeeq Shuda\b/i);
       }
+    }
+  });
+
+  it('defines non-empty elevated-threat title and subtitle in English, Urdu, and Roman Urdu', async () => {
+    for (const lang of ['en', 'ur', 'roman'] as const) {
+      await i18n.changeLanguage(lang);
+      const title = i18n.t('evidence.elevatedThreatTitle');
+      const subtitle = i18n.t('evidence.elevatedThreatSubtitle');
+      expect(title.trim().length).toBeGreaterThan(0);
+      expect(subtitle.trim().length).toBeGreaterThan(0);
+      expect(title).not.toBe('evidence.elevatedThreatTitle');
+      expect(subtitle).not.toBe('evidence.elevatedThreatSubtitle');
     }
   });
 });

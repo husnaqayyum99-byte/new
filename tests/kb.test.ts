@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { computeProvisionHash, type OfficialLegalProvisionSeed } from '../src/server/kbProvenance.ts';
 import {
@@ -395,19 +396,26 @@ describe('kb:sync CLI database configuration guard', () => {
     delete cleanEnv['SQL_DB_NAME'];
 
     const tsxBin = resolve(process.cwd(), 'node_modules/.bin/tsx');
-    for (const args of [['src/server/kbSync.ts'], ['src/server/kbSync.ts', '--apply']]) {
-      const result = spawnSync(tsxBin, args, {
-        cwd: process.cwd(),
-        env: cleanEnv,
-        encoding: 'utf8',
-      });
+    const scriptPath = resolve(process.cwd(), 'src/server/kbSync.ts');
+    const emptyCwd = mkdtempSync(join(tmpdir(), 'aw-kbsync-test-'));
 
-      expect(result.status).toBe(1);
-      expect(result.stderr).toMatch(/PostgreSQL database configuration is required for kb:sync/i);
-      expect(result.stderr).toMatch(/Refusing to run against the in-memory fallback/i);
-      expect(result.stderr).not.toMatch(/using in-memory fallback/i);
-      expect(result.stdout).not.toMatch(/DRY_RUN/i);
-      expect(result.stdout).not.toMatch(/APPLY/i);
+    try {
+      for (const args of [[scriptPath], [scriptPath, '--apply']]) {
+        const result = spawnSync(tsxBin, args, {
+          cwd: emptyCwd,
+          env: cleanEnv,
+          encoding: 'utf8',
+        });
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toMatch(/PostgreSQL database configuration is required for kb:sync/i);
+        expect(result.stderr).toMatch(/Refusing to run against the in-memory fallback/i);
+        expect(result.stderr).not.toMatch(/using in-memory fallback/i);
+        expect(result.stdout).not.toMatch(/DRY_RUN/i);
+        expect(result.stdout).not.toMatch(/APPLY/i);
+      }
+    } finally {
+      rmSync(emptyCwd, { recursive: true, force: true });
     }
   });
 });

@@ -330,6 +330,9 @@ const resources = {
         urgentBannerTitle: 'Urgent Safety & Emergency Helplines',
         urgentBannerSubtitle:
           'If anyone is in immediate danger, contact emergency services right away — you do not need to finish this form first.',
+        elevatedThreatTitle: 'Safety Precautions for Ongoing Threats or Harassment',
+        elevatedThreatSubtitle:
+          'This does not appear to describe an immediate physical emergency based on the details provided, but ongoing threats, harassment, or stalking deserve careful documentation and precautions. If danger becomes immediate, contact Police Emergency 15 right away.',
         externalRefsHeading: 'External Official-Source References (Pending Review)',
         externalRefsNote:
           'Retrieved live from allowlisted official domains due to a gap in the internal knowledge base. These external references have not been human-reviewed or added to the database.',
@@ -748,6 +751,9 @@ const resources = {
         urgentBannerTitle: 'فوری تحفظ اور ایمرجنسی ہیلپ لائنز',
         urgentBannerSubtitle:
           'اگر کوئی فوری خطرے میں ہے تو فارم مکمل کرنے کا انتظار نہ کریں اور فوراً ایمرجنسی سروسز سے رابطہ کریں۔',
+        elevatedThreatTitle: 'مسلسل دھمکیوں یا ہراسانی کے لیے حفاظتی احتیاطی تدابیر',
+        elevatedThreatSubtitle:
+          'فراہم کردہ تفصیلات سے فوری جسمانی ایمرجنسی ظاہر نہیں ہوتی، لیکن مسلسل دھمکیوں، ہراسانی یا پیچھا کیے جانے کی صورت میں شواہد محفوظ رکھنا اور احتیاط کرنا ضروری ہے۔ اگر خطرہ فوری ہو جائے تو فوراً پولیس ایمرجنسی 15 پر کال کریں۔',
         externalRefsHeading: 'بیرونی سرکاری ذرائع کے حوالہ جات (جائزہ زیر التوا)',
         externalRefsNote:
           'اندرونی ریکارڈ میں کمی کی وجہ سے منظور شدہ سرکاری ویب سائٹس سے تلاش کیا گیا۔ ان حوالوں کا ابھی انسانی جائزہ نہیں ہوا اور انہیں ڈیٹا بیس میں شامل نہیں کیا گیا۔',
@@ -1162,6 +1168,9 @@ const resources = {
         urgentBannerTitle: 'Fori Tahaffuz aur Emergency Helplines',
         urgentBannerSubtitle:
           'Agar koi fori khatray mein hai to yeh form mukammal karne ka intezar na karein aur foran emergency services se rabta karein.',
+        elevatedThreatTitle: 'Musalsal Dhamkiyon ya Harasani ke liye Hifazati Ehtiyat',
+        elevatedThreatSubtitle:
+          'Faraham karda tafseelat se fori jismani emergency zahir nahi hoti, lekin musalsal dhamkiyon, harasani ya peecha karne ki surat mein saboot mehfooz rakhna aur ehtiyat zaroori hai. Agar khatra fori ho jaye to foran Police Emergency 15 par call karein.',
         externalRefsHeading: 'Bairuni Sarkari Zarye ke Hawalajat (Jaiza Baqi)',
         externalRefsNote:
           'Andaruni record mein kami ki wajah se manzoor shuda sarkari websites se talash kiya gaya. In hawalajat ka abhi insani jaiza nahi hua aur yeh database mein shamil nahi kiye gaye.',
